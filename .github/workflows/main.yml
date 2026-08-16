@@ -1,27 +1,40 @@
-name: invoice_manager
-description: Standalone offline invoice manager with JSON backup/restore and PDF invoices.
-publish_to: "none"
-version: 1.0.0+1
+name: Build Android APK
 
-environment:
-  sdk: ">=3.4.0 <4.0.0"
+on:
+  workflow_dispatch:
+  push:
+    branches: [ "main" ]
 
-dependencies:
-  flutter:
-    sdk: flutter
-  sqflite: ^2.3.3+1
-  path: ^1.9.0
-  path_provider: ^2.1.4
-  file_picker: ^8.0.7
-  pdf: ^3.11.1
-  printing: ^5.13.4
-  share_plus: ^10.0.2
-  intl: ^0.19.0
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
-dev_dependencies:
-  flutter_test:
-    sdk: flutter
-  flutter_lints: ^4.0.0
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.5'
+          channel: stable
 
-flutter:
-  uses-material-design: true
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Create Android platform files
+        run: flutter create . --platforms=android --org com.invoicemanager --project-name invoice_manager
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: invoice-manager-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
